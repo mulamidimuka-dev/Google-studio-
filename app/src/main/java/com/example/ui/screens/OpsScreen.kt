@@ -38,6 +38,7 @@ fun OpsScreen(
     onTestOneDrive: () -> Unit,
     onTestNotion: () -> Unit,
     onTestGemini: () -> Unit,
+    onTestOpenAI: () -> Unit,
     onSaveSecret: (VaultKey, String) -> Unit,
     onRemoveSecret: (VaultKey) -> Unit,
     onSaveAgent: (AgentEntity) -> Unit,
@@ -118,6 +119,15 @@ fun OpsScreen(
                             onTest = onTestGemini,
                             onConfigure = { vaultEditKey = VaultKey.GEMINI_API_KEY },
                             testTag = "test_gemini_button"
+                        )
+                    }
+                    item {
+                        IntegrationCard(
+                            status = uiState.openAIStatus,
+                            endpointLabel = "api.openai.com/v1/responses",
+                            onTest = onTestOpenAI,
+                            onConfigure = { vaultEditKey = VaultKey.OPENAI_API_KEY },
+                            testTag = "test_openai_button"
                         )
                     }
                 }
