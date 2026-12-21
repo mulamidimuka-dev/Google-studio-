@@ -2,7 +2,7 @@ name: BGS Command Core - Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/chatgpt-bridge]
   pull_request:
   workflow_dispatch:
 
