@@ -428,34 +428,60 @@ class BgsRepository(
         dao.insertBuildLog(BuildLogEntity(level = level, source = source, message = message))
     }
 
-    // Export / Import full workspace JSON (never includes secrets from Vault!)
+    // Full workspace backup. Vault secrets are deliberately excluded because they are
+    // encrypted with an Android Keystore key that cannot be moved safely between installs.
     suspend fun buildWorkspaceExportJson(): String {
-        val projectsList = dao.getAllProjectsSnapshot()
         val root = JSONObject()
-        root.put("schema", "bgs_command_core_export_v1")
-        root.put("exportedAt", System.currentTimeMillis())
-        root.put("moduleCount", ModuleCatalog.all.size)
-        root.put("secretsIncluded", false)
-        val projArr = JSONArray()
-        projectsList.forEach { p ->
-            projArr.put(
-                JSONObject()
-                    .put("name", p.name)
-                    .put("codeName", p.codeName)
-                    .put("packageName", p.packageName)
-                    .put("type", p.type)
-                    .put("versionName", p.versionName)
-                    .put("versionCode", p.versionCode)
-                    .put("minSdk", p.minSdk)
-                    .put("targetSdk", p.targetSdk)
-                    .put("status", p.status)
-                    .put("repoUrl", p.repoUrl)
-                    .put("workflowFile", p.workflowFile)
-                    .put("description", p.description)
-                    .put("gradleSnippet", p.gradleSnippet)
-            )
-        }
-        root.put("projects", projArr)
+            .put("schema", "bgs_command_core_full_backup_v2")
+            .put("exportedAt", System.currentTimeMillis())
+            .put("moduleCount", ModuleCatalog.all.size)
+            .put("secretsIncluded", false)
+            .put("restoreNote", "Re-enter integration credentials after reinstall.")
+        fun array(items: List<JSONObject>) = JSONArray().also { out -> items.forEach(out::put) }
+        root.put("projects", array(dao.getAllProjectsSnapshot().map { p -> JSONObject()
+            .put("id", p.id).put("name", p.name).put("codeName", p.codeName).put("packageName", p.packageName)
+            .put("type", p.type).put("versionName", p.versionName).put("versionCode", p.versionCode)
+            .put("minSdk", p.minSdk).put("targetSdk", p.targetSdk).put("status", p.status).put("repoUrl", p.repoUrl)
+            .put("workflowFile", p.workflowFile).put("description", p.description).put("gradleSnippet", p.gradleSnippet)
+            .put("updatedAt", p.updatedAt) }))
+        root.put("documents", array(dao.getAllDocumentsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("projectId", x.projectId).put("title", x.title).put("docType", x.docType)
+            .put("version", x.version).put("status", x.status).put("content", x.content).put("updatedAt", x.updatedAt) }))
+        root.put("assets", array(dao.getAllAssetsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("projectId", x.projectId).put("name", x.name).put("category", x.category)
+            .put("fileSizeBytes", x.fileSizeBytes).put("mimeType", x.mimeType).put("sha256", x.sha256)
+            .put("validationStatus", x.validationStatus).put("validationNote", x.validationNote)
+            .put("license", x.license).put("createdAt", x.createdAt) }))
+        root.put("buildRecords", array(dao.getAllBuildRecordsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("projectId", x.projectId).put("projectName", x.projectName).put("target", x.target)
+            .put("status", x.status).put("runner", x.runner).put("summary", x.summary)
+            .put("remoteRunUrl", x.remoteRunUrl).put("createdAt", x.createdAt) }))
+        root.put("artifacts", array(dao.getAllArtifactsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("projectId", x.projectId).put("fileName", x.fileName).put("artifactType", x.artifactType)
+            .put("versionLabel", x.versionLabel).put("fileSizeBytes", x.fileSizeBytes).put("sha256", x.sha256)
+            .put("source", x.source).put("verified", x.verified).put("notes", x.notes).put("createdAt", x.createdAt) }))
+        root.put("buildLogs", array(dao.getAllBuildLogsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("level", x.level).put("source", x.source).put("message", x.message).put("timestamp", x.timestamp) }))
+        root.put("agents", array(dao.getAllAgentsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("name", x.name).put("callSign", x.callSign).put("role", x.role).put("status", x.status)
+            .put("directive", x.directive).put("endpointConfigured", x.endpointConfigured)
+            .put("tasksAssigned", x.tasksAssigned).put("updatedAt", x.updatedAt) }))
+        root.put("missions", array(dao.getAllMissionsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("projectId", x.projectId).put("title", x.title).put("category", x.category)
+            .put("priority", x.priority).put("status", x.status).put("assignee", x.assignee)
+            .put("details", x.details).put("dueLabel", x.dueLabel).put("updatedAt", x.updatedAt) }))
+        root.put("workflows", array(dao.getAllWorkflowsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("name", x.name).put("triggerType", x.triggerType).put("targetService", x.targetService)
+            .put("enabled", x.enabled).put("conditionNote", x.conditionNote).put("lastRunStatus", x.lastRunStatus)
+            .put("updatedAt", x.updatedAt) }))
+        root.put("moduleStates", array(dao.getAllModuleStatesSnapshot().map { x -> JSONObject()
+            .put("moduleId", x.moduleId).put("isPinned", x.isPinned).put("statusOverride", x.statusOverride)
+            .put("notes", x.notes).put("lastOpenedAt", x.lastOpenedAt) }))
+        root.put("moduleItems", array(dao.getAllModuleItemsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("moduleId", x.moduleId).put("title", x.title).put("detail", x.detail)
+            .put("valueTag", x.valueTag).put("isCompleted", x.isCompleted).put("createdAt", x.createdAt) }))
+        root.put("auditEvents", array(dao.getAllAuditEventsSnapshot().map { x -> JSONObject()
+            .put("id", x.id).put("category", x.category).put("action", x.action).put("detail", x.detail).put("timestamp", x.timestamp) }))
         return root.toString(2)
     }
 
@@ -463,8 +489,8 @@ class BgsRepository(
         val json = buildWorkspaceExportJson()
         val res = systemInspector.writeTextToUri(uri, json)
         res.onSuccess { bytes ->
-            logBuild("SUCCESS", "EXPORT", "Exported workspace snapshot ($bytes bytes, secrets excluded).")
-            logEvent("DATA", "Workspace Exported", "$bytes bytes JSON")
+            logBuild("SUCCESS", "EXPORT", "Full workspace backup exported ($bytes bytes; Vault secrets excluded).")
+            logEvent("DATA", "Workspace Backup Exported", "$bytes bytes JSON")
         }
         return res
     }
@@ -473,36 +499,80 @@ class BgsRepository(
         val textResult = systemInspector.readFullText(uri)
         return textResult.mapCatching { text ->
             val root = JSONObject(text)
-            val arr = root.optJSONArray("projects")
-                ?: throw IllegalArgumentException("JSON missing 'projects' array.")
-            var count = 0
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val name = obj.optString("name").trim()
-                val pkg = obj.optString("packageName").trim()
-                if (name.isEmpty() || pkg.isEmpty()) continue
-                dao.upsertProject(
-                    ProjectEntity(
-                        name = name,
-                        codeName = obj.optString("codeName", "IMP-${i + 1}"),
-                        packageName = pkg,
-                        type = obj.optString("type", "ANDROID_APP"),
-                        versionName = obj.optString("versionName", "1.0.0"),
-                        versionCode = obj.optInt("versionCode", 1),
-                        minSdk = obj.optInt("minSdk", 24),
-                        targetSdk = obj.optInt("targetSdk", 37),
-                        status = obj.optString("status", "PLANNING"),
-                        repoUrl = obj.optString("repoUrl", ""),
-                        workflowFile = obj.optString("workflowFile", "android-build.yml"),
-                        description = obj.optString("description", ""),
-                        gradleSnippet = obj.optString("gradleSnippet", "")
-                    )
-                )
-                count++
+            val projectRows = root.optJSONArray("projects") ?: throw IllegalArgumentException("Backup JSON missing 'projects' array.")
+            var restored = 0
+            fun rows(key: String) = root.optJSONArray(key) ?: JSONArray()
+            fun projectId(o: JSONObject): Long? = if (o.isNull("projectId")) null else o.optLong("projectId")
+            for (i in 0 until projectRows.length()) {
+                val o = projectRows.getJSONObject(i)
+                val name = o.optString("name").trim()
+                val pkg = o.optString("packageName").trim()
+                if (name.isNotEmpty() && pkg.isNotEmpty()) {
+                    dao.upsertProject(ProjectEntity(o.optLong("id"), name, o.optString("codeName", "IMP-\${i + 1}"),
+                        pkg, o.optString("type", "ANDROID_APP"), o.optString("versionName", "1.0.0"),
+                        o.optInt("versionCode", 1), o.optInt("minSdk", 24), o.optInt("targetSdk", 37),
+                        o.optString("status", "PLANNING"), o.optString("repoUrl", ""),
+                        o.optString("workflowFile", "android-build.yml"), o.optString("description", ""),
+                        o.optString("gradleSnippet", ""), o.optLong("updatedAt", System.currentTimeMillis())))
+                    restored++
+                }
             }
-            logBuild("SUCCESS", "IMPORT", "Imported $count project(s) from JSON snapshot.")
-            logEvent("DATA", "Projects Imported", "$count project record(s)")
-            count
+            val docs = rows("documents")
+            for (i in 0 until docs.length()) { val o = docs.getJSONObject(i)
+                dao.upsertDocument(DocumentEntity(o.optLong("id"), projectId(o), o.optString("title"), o.optString("docType", "NOTES"),
+                    o.optString("version", "1.0"), o.optString("status", "DRAFT"), o.optString("content"),
+                    o.optLong("updatedAt", System.currentTimeMillis()))); restored++ }
+            val assets = rows("assets")
+            for (i in 0 until assets.length()) { val o = assets.getJSONObject(i)
+                dao.upsertAsset(AssetEntity(o.optLong("id"), projectId(o), o.optString("name"), o.optString("category", "OTHER"),
+                    o.optLong("fileSizeBytes"), o.optString("mimeType"), o.optString("sha256"), o.optString("validationStatus", "PENDING"),
+                    o.optString("validationNote"), o.optString("license", "Internal Studio"), o.optLong("createdAt", System.currentTimeMillis()))); restored++ }
+            val builds = rows("buildRecords")
+            for (i in 0 until builds.length()) { val o = builds.getJSONObject(i)
+                dao.insertBuildRecord(BuildRecordEntity(o.optLong("id"), o.optLong("projectId"), o.optString("projectName"),
+                    o.optString("target"), o.optString("status"), o.optString("runner"), o.optString("summary"),
+                    o.optString("remoteRunUrl"), o.optLong("createdAt", System.currentTimeMillis()))); restored++ }
+            val artifacts = rows("artifacts")
+            for (i in 0 until artifacts.length()) { val o = artifacts.getJSONObject(i)
+                dao.upsertArtifact(ArtifactEntity(o.optLong("id"), projectId(o), o.optString("fileName"), o.optString("artifactType", "ZIP"),
+                    o.optString("versionLabel", "Imported"), o.optLong("fileSizeBytes"), o.optString("sha256"),
+                    o.optString("source", "IMPORTED_FILE"), o.optBoolean("verified"), o.optString("notes"),
+                    o.optLong("createdAt", System.currentTimeMillis()))); restored++ }
+            val logs = rows("buildLogs")
+            for (i in 0 until logs.length()) { val o = logs.getJSONObject(i)
+                dao.insertBuildLog(BuildLogEntity(o.optLong("id"), o.optString("level", "INFO"), o.optString("source", "IMPORT"),
+                    o.optString("message"), o.optLong("timestamp", System.currentTimeMillis()))); restored++ }
+            val agents = rows("agents")
+            for (i in 0 until agents.length()) { val o = agents.getJSONObject(i)
+                dao.upsertAgent(AgentEntity(o.optLong("id"), o.optString("name"), o.optString("callSign"), o.optString("role", "QA_TESTER"),
+                    o.optString("status", "STANDBY"), o.optString("directive"), o.optBoolean("endpointConfigured"),
+                    o.optInt("tasksAssigned"), o.optLong("updatedAt", System.currentTimeMillis()))); restored++ }
+            val missions = rows("missions")
+            for (i in 0 until missions.length()) { val o = missions.getJSONObject(i)
+                dao.upsertMission(MissionEntity(o.optLong("id"), projectId(o), o.optString("title"), o.optString("category", "MISSION"),
+                    o.optString("priority", "NORMAL"), o.optString("status", "BACKLOG"), o.optString("assignee", "Unassigned"),
+                    o.optString("details"), o.optString("dueLabel"), o.optLong("updatedAt", System.currentTimeMillis()))); restored++ }
+            val workflows = rows("workflows")
+            for (i in 0 until workflows.length()) { val o = workflows.getJSONObject(i)
+                dao.upsertWorkflow(WorkflowEntity(o.optLong("id"), o.optString("name"), o.optString("triggerType", "MANUAL"),
+                    o.optString("targetService", "LOCAL_AUDIT"), o.optBoolean("enabled"), o.optString("conditionNote"),
+                    o.optString("lastRunStatus", "NEVER_RUN"), o.optLong("updatedAt", System.currentTimeMillis()))); restored++ }
+            val states = rows("moduleStates")
+            for (i in 0 until states.length()) { val o = states.getJSONObject(i)
+                dao.upsertModuleState(ModuleStateEntity(o.optInt("moduleId"), o.optBoolean("isPinned"),
+                    o.optString("statusOverride"), o.optString("notes"), o.optLong("lastOpenedAt"))); restored++ }
+            val items = rows("moduleItems")
+            for (i in 0 until items.length()) { val o = items.getJSONObject(i)
+                dao.upsertModuleItem(ModuleItemEntity(o.optLong("id"), o.optInt("moduleId"), o.optString("title"),
+                    o.optString("detail"), o.optString("valueTag"), o.optBoolean("isCompleted"),
+                    o.optLong("createdAt", System.currentTimeMillis()))); restored++ }
+            val events = rows("auditEvents")
+            for (i in 0 until events.length()) { val o = events.getJSONObject(i)
+                dao.insertAuditEvent(AuditEventEntity(o.optLong("id"), o.optString("category", "DATA"),
+                    o.optString("action"), o.optString("detail"), o.optLong("timestamp", System.currentTimeMillis()))); restored++ }
+            logBuild("SUCCESS", "IMPORT", "Restored $restored workspace records. Secrets were not imported.")
+            logEvent("DATA", "Workspace Restored", "$restored record(s); integration credentials require re-entry.")
+            restored
         }
     }
 
