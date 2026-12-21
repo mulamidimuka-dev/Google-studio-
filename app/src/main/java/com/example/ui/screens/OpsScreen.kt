@@ -278,6 +278,53 @@ fun OpsScreen(
                 }
             }
 
+            OpsSection.BACKUP -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item {
+                        SectionHeader(
+                            title = "Workspace Backup & Restore",
+                            subtitle = "Import your previous JSON without deleting current data"
+                        )
+                        BgsCard(accentColor = BgsGold) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    "Restore the JSON exported by your previous BGS Command Core installation. Existing records are merged; this action does not clear your current workspace.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = BgsTextSecondary
+                                )
+                                Button(
+                                    onClick = onImportWorkspace,
+                                    modifier = Modifier.fillMaxWidth().testTag("restore_workspace_backup_button"),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BgsGold, contentColor = BgsGraphiteBg)
+                                ) {
+                                    Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("SELECT JSON & RESTORE", style = MaterialTheme.typography.labelLarge)
+                                }
+                                HorizontalDivider(color = BgsBorderSubtle)
+                                Text(
+                                    "Create a portable full backup of this installation. Integration credentials are excluded and must be entered again after reinstall.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BgsTextMuted
+                                )
+                                OutlinedButton(
+                                    onClick = onExportWorkspace,
+                                    modifier = Modifier.fillMaxWidth().testTag("export_workspace_backup_button")
+                                ) {
+                                    Icon(Icons.Outlined.FileDownload, contentDescription = null, tint = BgsIceBlue, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("EXPORT FULL WORKSPACE BACKUP", color = BgsIceBlue)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             OpsSection.SYSTEM -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
