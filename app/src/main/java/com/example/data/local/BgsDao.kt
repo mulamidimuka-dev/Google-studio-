@@ -10,6 +10,19 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BgsDao {
+    // Complete backup snapshots
+    @Query("SELECT * FROM documents") suspend fun getAllDocumentsSnapshot(): List<DocumentEntity>
+    @Query("SELECT * FROM assets") suspend fun getAllAssetsSnapshot(): List<AssetEntity>
+    @Query("SELECT * FROM build_records") suspend fun getAllBuildRecordsSnapshot(): List<BuildRecordEntity>
+    @Query("SELECT * FROM artifacts") suspend fun getAllArtifactsSnapshot(): List<ArtifactEntity>
+    @Query("SELECT * FROM build_logs") suspend fun getAllBuildLogsSnapshot(): List<BuildLogEntity>
+    @Query("SELECT * FROM agents") suspend fun getAllAgentsSnapshot(): List<AgentEntity>
+    @Query("SELECT * FROM missions") suspend fun getAllMissionsSnapshot(): List<MissionEntity>
+    @Query("SELECT * FROM workflows") suspend fun getAllWorkflowsSnapshot(): List<WorkflowEntity>
+    @Query("SELECT * FROM module_states") suspend fun getAllModuleStatesSnapshot(): List<ModuleStateEntity>
+    @Query("SELECT * FROM module_items") suspend fun getAllModuleItemsSnapshot(): List<ModuleItemEntity>
+    @Query("SELECT * FROM audit_events") suspend fun getAllAuditEventsSnapshot(): List<AuditEventEntity>
+
     // Projects
     @Query("SELECT * FROM projects ORDER BY updatedAt DESC")
     fun observeProjects(): Flow<List<ProjectEntity>>
