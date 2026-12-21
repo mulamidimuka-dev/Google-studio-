@@ -118,6 +118,113 @@ class IntegrationClient(
             }
         }
 
+
+    suspend fun testGemini(apiKey: String): IntegrationStatus = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) {
+            return@withContext IntegrationStatus(
+                service = "Gemini",
+                state = ConnectionState.NOT_CONFIGURED,
+                summary = "No Gemini API key stored in Vault.",
+                detail = "Add a Google AI Studio API key in the encrypted Credential Vault."
+            )
+        }
+        try {
+            val modelsRequest = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/models")
+                .header("x-goog-api-key", apiKey)
+                .header("Accept", "application/json")
+                .get()
+                .build()
+            val modelsResult = okHttpClient.newCall(modelsRequest).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                Triple(response.code, response.isSuccessful, body)
+            }
+            if (!modelsResult.second) {
+                val state = if (modelsResult.first == 401 || modelsResult.first == 403) ConnectionState.AUTH_ERROR else ConnectionState.ERROR
+                return@withContext IntegrationStatus(
+                    service = "Gemini",
+                    state = state,
+                    httpCode = modelsResult.first,
+                    summary = "Gemini API returned HTTP ${modelsResult.first}",
+                    detail = extractJsonMessage(modelsResult.third, "Gemini API key rejected or access unavailable."),
+                    lastCheckedAt = System.currentTimeMillis()
+                )
+            }
+            val models = JSONObject(modelsResult.third).optJSONArray("models") ?: org.json.JSONArray()
+            val selected = (0 until models.length()).mapNotNull { index ->
+                val model = models.optJSONObject(index) ?: return@mapNotNull null
+                val methods = model.optJSONArray("supportedGenerationMethods") ?: return@mapNotNull null
+                val supportsGenerate = (0 until methods.length()).any { methods.optString(it) == "generateContent" }
+                val name = model.optString("name")
+                if (supportsGenerate && name.contains("flash", ignoreCase = true)) name else null
+            }.firstOrNull()
+            if (selected == null) {
+                return@withContext IntegrationStatus(
+                    service = "Gemini",
+                    state = ConnectionState.ERROR,
+                    httpCode = modelsResult.first,
+                    summary = "API key accepted, but no Flash generation model was listed.",
+                    detail = "Check model availability and project quota in Google AI Studio.",
+                    lastCheckedAt = System.currentTimeMillis()
+                )
+            }
+            val payload = JSONObject()
+                .put("contents", org.json.JSONArray().put(
+                    JSONObject().put("parts", org.json.JSONArray().put(
+                        JSONObject().put("text", "Reply with exactly: BGS GEMINI ONLINE")
+                    ))
+                ))
+            val modelId = selected.removePrefix("models/")
+            val generationRequest = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/$selected:generateContent")
+                .header("x-goog-api-key", apiKey)
+                .header("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            okHttpClient.newCall(generationRequest).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val state = if (response.code == 401 || response.code == 403) ConnectionState.AUTH_ERROR else ConnectionState.ERROR
+                    return@withContext IntegrationStatus(
+                        service = "Gemini",
+                        state = state,
+                        httpCode = response.code,
+                        summary = "Model test returned HTTP ${response.code}",
+                        detail = extractJsonMessage(body, "Gemini model test failed."),
+                        lastCheckedAt = System.currentTimeMillis()
+                    )
+                }
+                val candidates = JSONObject(body).optJSONArray("candidates")
+                val text = candidates?.optJSONObject(0)?.optJSONObject("content")
+                    ?.optJSONArray("parts")?.optJSONObject(0)?.optString("text").orEmpty()
+                IntegrationStatus(
+                    service = "Gemini",
+                    state = if (text.isNotBlank()) ConnectionState.CONNECTED else ConnectionState.ERROR,
+                    httpCode = response.code,
+                    summary = if (text.isNotBlank()) "Gemini generation test passed." else "Gemini responded without text.",
+                    detail = "Verified live generateContent using $modelId.",
+                    lastCheckedAt = System.currentTimeMillis()
+                )
+            }
+        } catch (e: IOException) {
+            IntegrationStatus(
+                service = "Gemini",
+                state = ConnectionState.OFFLINE,
+                summary = "Network unreachable",
+                detail = e.message ?: "Unable to connect to generativelanguage.googleapis.com",
+                lastCheckedAt = System.currentTimeMillis()
+            )
+        } catch (e: Exception) {
+            IntegrationStatus(
+                service = "Gemini",
+                state = ConnectionState.ERROR,
+                summary = "Gemini request error",
+                detail = e.message ?: "Unexpected failure contacting Gemini.",
+                lastCheckedAt = System.currentTimeMillis()
+            )
+        }
+    }
+
     private fun fetchGitHubRepos(token: String): List<RemoteItemSummary> {
         val req = Request.Builder()
             .url("https://api.github.com/user/repos?per_page=10&sort=updated")
