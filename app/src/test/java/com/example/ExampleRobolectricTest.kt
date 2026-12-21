@@ -50,7 +50,7 @@ class ExampleRobolectricTest {
 
     @Test
     fun `app identity strings match BGS Command Core branding`() {
-        assertEquals("BGS Command Core", context.getString(R.string.app_name))
+        assertEquals("BGS Command Core 2.0", context.getString(R.string.app_name))
         assertEquals("BLIZZARD GAME STUDIO", context.getString(R.string.studio_name))
         assertEquals("LESS TALK, MORE PLAY.", context.getString(R.string.slogan))
     }
