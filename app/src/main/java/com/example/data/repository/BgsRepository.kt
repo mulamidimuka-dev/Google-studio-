@@ -402,6 +402,13 @@ class BgsRepository(
         return status
     }
 
+    suspend fun checkGemini(): IntegrationStatus {
+        val apiKey = vault.readSecret(VaultKey.GEMINI_API_KEY).orEmpty()
+        val status = integrationClient.testGemini(apiKey)
+        logBuild(statusLogLevel(status.state), "GEMINI", "${status.summary} ${status.detail}".trim())
+        return status
+    }
+
     // Diagnostics
     fun getStorageDiagnostics(): StorageDiagnostics = systemInspector.inspectStorage()
     fun getNetworkDiagnostics(): NetworkDiagnostics = systemInspector.inspectNetwork()
