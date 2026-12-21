@@ -46,6 +46,7 @@ fun OpsScreen(
     onDeleteMission: (MissionEntity) -> Unit,
     onRefreshDiagnostics: () -> Unit,
     onExportWorkspace: () -> Unit,
+    onImportWorkspace: () -> Unit,
     onResetLogs: () -> Unit,
     onReplaySplash: () -> Unit,
     modifier: Modifier = Modifier
@@ -363,7 +364,15 @@ fun OpsScreen(
                             ) {
                                 Icon(Icons.Outlined.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Export Workspace JSON (No Secrets)", style = MaterialTheme.typography.labelLarge)
+                                Text("Export Full Workspace Backup", style = MaterialTheme.typography.labelLarge)
+                            }
+                            OutlinedButton(
+                                onClick = onImportWorkspace,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Outlined.Restore, contentDescription = null, tint = BgsGold, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Restore Workspace Backup", color = BgsGold, style = MaterialTheme.typography.labelLarge)
                             }
                             OutlinedButton(
                                 onClick = onReplaySplash,
