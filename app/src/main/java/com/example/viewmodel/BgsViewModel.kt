@@ -25,6 +25,7 @@ enum class PrimaryTab(val label: String) {
 }
 
 enum class OpsSection(val label: String) {
+    BACKUP("Backup"),
     INTEGRATIONS("APIs"),
     AGENTS("Agents"),
     MISSIONS("Missions"),
@@ -55,7 +56,7 @@ data class BgsUiState(
     val currentTab: PrimaryTab = PrimaryTab.CORE,
     val projectsSection: ProjectsSection = ProjectsSection.APPS,
     val buildSection: BuildSection = BuildSection.RUNNER,
-    val opsSection: OpsSection = OpsSection.INTEGRATIONS,
+    val opsSection: OpsSection = OpsSection.BACKUP,
     val activeModuleId: Int? = null,
     val moduleSearch: String = "",
     val selectedDomain: ModuleDomain? = null,
