@@ -272,6 +272,7 @@ fun BgsAppRoot(viewModel: BgsViewModel) {
                                                 onTestOneDrive = viewModel::testOneDriveConnection,
                                                 onTestNotion = viewModel::testNotionConnection,
                                                 onTestGemini = viewModel::testGeminiConnection,
+                                                onTestOpenAI = viewModel::testOpenAIConnection,
                                                 onSaveSecret = viewModel::saveSecret,
                                                 onRemoveSecret = viewModel::removeSecret,
                                                 onSaveAgent = viewModel::saveAgent,
