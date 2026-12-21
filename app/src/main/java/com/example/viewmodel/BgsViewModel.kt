@@ -556,7 +556,7 @@ class BgsViewModel(private val repository: BgsRepository) : ViewModel() {
             _uiState.update { it.copy(isBusy = false) }
             res.onSuccess { count ->
                 refreshDiagnostics()
-                postFeedback("Imported $count project(s) from JSON.")
+                postFeedback("Restored $count workspace record(s) from backup.")
             }.onFailure { err ->
                 postFeedback("JSON import failed: ${err.message}", isError = true)
             }
