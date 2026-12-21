@@ -225,6 +225,68 @@ class IntegrationClient(
         }
     }
 
+    suspend fun testOpenAI(apiKey: String): IntegrationStatus = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) return@withContext IntegrationStatus(
+            service = "OpenAI / ChatGPT API",
+            state = ConnectionState.NOT_CONFIGURED,
+            summary = "No OpenAI API key stored in Vault.",
+            detail = "Add an OpenAI API key. A ChatGPT subscription alone does not include API credits."
+        )
+        try {
+            val payload = JSONObject()
+                .put("model", "gpt-4.1-mini")
+                .put("input", "Reply with exactly: BGS OPENAI ONLINE")
+                .put("max_output_tokens", 40)
+            val req = Request.Builder()
+                .url("https://api.openai.com/v1/responses")
+                .header("Authorization", "Bearer $apiKey")
+                .header("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody(jsonMediaType))
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    val state = if (resp.code == 401 || resp.code == 403) ConnectionState.AUTH_ERROR else ConnectionState.ERROR
+                    return@withContext IntegrationStatus(
+                        service = "OpenAI / ChatGPT API",
+                        state = state,
+                        httpCode = resp.code,
+                        summary = "OpenAI returned HTTP ${resp.code}",
+                        detail = extractJsonMessage(body, "OpenAI API request failed."),
+                        lastCheckedAt = System.currentTimeMillis()
+                    )
+                }
+                val json = JSONObject(body)
+                val output = json.optJSONArray("output") ?: org.json.JSONArray()
+                val text = buildString {
+                    for (i in 0 until output.length()) {
+                        val content = output.optJSONObject(i)?.optJSONArray("content") ?: continue
+                        for (j in 0 until content.length()) {
+                            val item = content.optJSONObject(j) ?: continue
+                            if (item.optString("type") == "output_text") append(item.optString("text"))
+                        }
+                    }
+                }
+                IntegrationStatus(
+                    service = "OpenAI / ChatGPT API",
+                    state = if (text.isNotBlank()) ConnectionState.CONNECTED else ConnectionState.ERROR,
+                    httpCode = resp.code,
+                    summary = if (text.isNotBlank()) "Live Responses API test passed." else "OpenAI responded without output text.",
+                    detail = "Verified a real response from gpt-4.1-mini.",
+                    lastCheckedAt = System.currentTimeMillis()
+                )
+            }
+        } catch (e: IOException) {
+            IntegrationStatus(service = "OpenAI / ChatGPT API", state = ConnectionState.OFFLINE,
+                summary = "Network unreachable", detail = e.message ?: "Cannot reach api.openai.com",
+                lastCheckedAt = System.currentTimeMillis())
+        } catch (e: Exception) {
+            IntegrationStatus(service = "OpenAI / ChatGPT API", state = ConnectionState.ERROR,
+                summary = "OpenAI request error", detail = e.message ?: "Unexpected API error.",
+                lastCheckedAt = System.currentTimeMillis())
+        }
+    }
+
     private fun fetchGitHubRepos(token: String): List<RemoteItemSummary> {
         val req = Request.Builder()
             .url("https://api.github.com/user/repos?per_page=10&sort=updated")
