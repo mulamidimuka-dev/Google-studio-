@@ -409,6 +409,13 @@ class BgsRepository(
         return status
     }
 
+    suspend fun checkOpenAI(): IntegrationStatus {
+        val apiKey = vault.readSecret(VaultKey.OPENAI_API_KEY).orEmpty()
+        val status = integrationClient.testOpenAI(apiKey)
+        logBuild(statusLogLevel(status.state), "OPENAI", "${status.summary} ${status.detail}".trim())
+        return status
+    }
+
     // Diagnostics
     fun getStorageDiagnostics(): StorageDiagnostics = systemInspector.inspectStorage()
     fun getNetworkDiagnostics(): NetworkDiagnostics = systemInspector.inspectNetwork()
