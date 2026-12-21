@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">BGS Command Core</string>
+    <string name="studio_name">BLIZZARD GAME STUDIO</string>
+    <string name="slogan">LESS TALK, MORE PLAY.</string>
+    <string name="cd_bgs_logo">Blizzard Game Studio Emblem</string>
+    <string name="cd_hero_banner">Command Core architectural header</string>
+    <string name="cd_build_banner">Android Build Center schematic header</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_pin_module">Toggle module pin</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_add_item">Add new entry</string>
+    <string name="cd_refresh">Refresh status</string>
+    <string name="cd_export_json">Export as JSON</string>
+    <string name="cd_import_file">Import file</string>
+    <string name="cd_delete_item">Delete item</string>
+</resources>

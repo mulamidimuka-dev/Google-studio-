@@ -1,0 +1,6 @@
+{
+  "name": "BGS Command Core",
+  "description": "Unified native mobile command center for Blizzard Game Studio with 102 operational modules, Android build management, encrypted credential vault, and real external API integrations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
