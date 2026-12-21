@@ -37,6 +37,7 @@ fun OpsScreen(
     onTestGitHub: () -> Unit,
     onTestOneDrive: () -> Unit,
     onTestNotion: () -> Unit,
+    onTestGemini: () -> Unit,
     onSaveSecret: (VaultKey, String) -> Unit,
     onRemoveSecret: (VaultKey) -> Unit,
     onSaveAgent: (AgentEntity) -> Unit,
@@ -107,6 +108,15 @@ fun OpsScreen(
                             onTest = onTestNotion,
                             onConfigure = { vaultEditKey = VaultKey.NOTION_TOKEN },
                             testTag = "test_notion_button"
+                        )
+                    }
+                    item {
+                        IntegrationCard(
+                            status = uiState.geminiStatus,
+                            endpointLabel = "generativelanguage.googleapis.com/v1beta/models/*:generateContent",
+                            onTest = onTestGemini,
+                            onConfigure = { vaultEditKey = VaultKey.GEMINI_API_KEY },
+                            testTag = "test_gemini_button"
                         )
                     }
                 }
