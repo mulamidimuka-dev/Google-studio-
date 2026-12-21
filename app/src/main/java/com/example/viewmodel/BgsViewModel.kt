@@ -165,6 +165,11 @@ class BgsViewModel(private val repository: BgsRepository) : ViewModel() {
                     s.notionStatus.copy(summary = "Token stored — tap Test Connection to verify live status.")
                 } else {
                     IntegrationStatus("Notion", ConnectionState.NOT_CONFIGURED, summary = "No Notion token in Vault.")
+                },
+                geminiStatus = if (vault.statuses[VaultKey.GEMINI_API_KEY] == true) {
+                    s.geminiStatus.copy(summary = "API key encrypted — tap Test Connection to verify live generation.")
+                } else {
+                    IntegrationStatus("Gemini", ConnectionState.NOT_CONFIGURED, summary = "No Gemini API key in Vault.")
                 }
             )
         }
