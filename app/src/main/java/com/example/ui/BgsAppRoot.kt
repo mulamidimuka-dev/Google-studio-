@@ -280,7 +280,10 @@ fun BgsAppRoot(viewModel: BgsViewModel) {
                                                 onDeleteMission = viewModel::deleteMission,
                                                 onRefreshDiagnostics = viewModel::refreshDiagnostics,
                                                 onExportWorkspace = {
-                                                    jsonExportLauncher.launch("bgs_command_core_snapshot.json")
+                                                    jsonExportLauncher.launch("bgs_command_core_full_backup.json")
+                                                },
+                                                onImportWorkspace = {
+                                                    jsonImportLauncher.launch(arrayOf("application/json", "text/plain"))
                                                 },
                                                 onResetLogs = viewModel::resetLogsAndAudit,
                                                 onReplaySplash = viewModel::replaySplash
