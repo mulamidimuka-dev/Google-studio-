@@ -16,6 +16,7 @@ enum class VaultKey(val prefKey: String, val label: String, val service: String)
     GITHUB_REPO("github_default_repo", "GitHub Default Repo (owner/repo)", "GitHub"),
     ONEDRIVE_TOKEN("onedrive_token", "OneDrive Graph Bearer Token", "OneDrive"),
     NOTION_TOKEN("notion_token", "Notion Integration Secret", "Notion"),
+    GEMINI_API_KEY("gemini_api_key", "Google Gemini API Key", "Gemini"),
     CUSTOM_WEBHOOK("custom_webhook_url", "Custom CI/CD Webhook URL", "Webhooks")
 }
 
