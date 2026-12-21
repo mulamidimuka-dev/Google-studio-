@@ -83,6 +83,11 @@ data class BgsUiState(
         state = ConnectionState.NOT_CONFIGURED,
         summary = "Not checked yet."
     ),
+    val openAIStatus: IntegrationStatus = IntegrationStatus(
+        service = "OpenAI / ChatGPT API",
+        state = ConnectionState.NOT_CONFIGURED,
+        summary = "Not checked yet."
+    ),
     val vaultSnapshot: VaultStatusSnapshot,
     val storageDiagnostics: StorageDiagnostics,
     val networkDiagnostics: NetworkDiagnostics,
@@ -171,6 +176,11 @@ class BgsViewModel(private val repository: BgsRepository) : ViewModel() {
                     s.geminiStatus.copy(summary = "API key encrypted — tap Test Connection to verify live generation.")
                 } else {
                     IntegrationStatus("Gemini", ConnectionState.NOT_CONFIGURED, summary = "No Gemini API key in Vault.")
+                },
+                openAIStatus = if (vault.statuses[VaultKey.OPENAI_API_KEY] == true) {
+                    s.openAIStatus.copy(summary = "API key encrypted — tap Test Live to verify Responses API.")
+                } else {
+                    IntegrationStatus("OpenAI / ChatGPT API", ConnectionState.NOT_CONFIGURED, summary = "No OpenAI API key in Vault.")
                 }
             )
         }
@@ -533,6 +543,16 @@ class BgsViewModel(private val repository: BgsRepository) : ViewModel() {
             refreshDiagnostics()
             _uiState.update { it.copy(geminiStatus = result) }
             postFeedback("Gemini: ${result.summary}", isError = result.state != ConnectionState.CONNECTED)
+        }
+    }
+
+    fun testOpenAIConnection() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(openAIStatus = it.openAIStatus.copy(state = ConnectionState.CHECKING, summary = "Testing api.openai.com/v1/responses…")) }
+            val result = repository.checkOpenAI()
+            refreshDiagnostics()
+            _uiState.update { it.copy(openAIStatus = result) }
+            postFeedback("OpenAI: ${result.summary}", isError = result.state != ConnectionState.CONNECTED)
         }
     }
 
