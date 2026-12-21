@@ -77,6 +77,11 @@ data class BgsUiState(
         state = ConnectionState.NOT_CONFIGURED,
         summary = "Not checked yet."
     ),
+    val geminiStatus: IntegrationStatus = IntegrationStatus(
+        service = "Gemini",
+        state = ConnectionState.NOT_CONFIGURED,
+        summary = "Not checked yet."
+    ),
     val vaultSnapshot: VaultStatusSnapshot,
     val storageDiagnostics: StorageDiagnostics,
     val networkDiagnostics: NetworkDiagnostics,
@@ -510,6 +515,18 @@ class BgsViewModel(private val repository: BgsRepository) : ViewModel() {
             refreshDiagnostics()
             _uiState.update { it.copy(notionStatus = result) }
             postFeedback("Notion: ${result.summary}", isError = result.state == ConnectionState.AUTH_ERROR || result.state == ConnectionState.ERROR || result.state == ConnectionState.OFFLINE)
+        }
+    }
+
+    fun testGeminiConnection() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(geminiStatus = it.geminiStatus.copy(state = ConnectionState.CHECKING, summary = "Testing Gemini generation…"))
+            }
+            val result = repository.checkGemini()
+            refreshDiagnostics()
+            _uiState.update { it.copy(geminiStatus = result) }
+            postFeedback("Gemini: ${result.summary}", isError = result.state != ConnectionState.CONNECTED)
         }
     }
 
